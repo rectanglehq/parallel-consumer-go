@@ -1,0 +1,34 @@
+version: "2"
+linters:
+  enable:
+    - fatcontext
+    - usetesting
+  settings:
+    fatcontext:
+      check-struct-pointers: true
+    usetesting:
+      context-background: true
+      context-todo: true
+formatters:
+  enable:
+    - gci
+  settings:
+    gci:
+      sections:
+        - standard
+        - prefix(github.com/rectanglehq)
+        - default
+    custom-order: true
+
+issues:
+  exclude-rules:
+    - path: ".*test\\.go$"
+      linters:
+        - staticcheck
+      text: "SA1019"
+     # Ignore unchecked errors for database rollbacks specifically in test files
+    - path: _test\.go
+      text: "Rollback"
+      linters:
+        - errcheck
+

@@ -168,3 +168,27 @@ func (s *workScheduler[K, V]) inFlightLanes() int {
 func (s *workScheduler[K, V]) queuedRecords() int {
 	return len(s.pending)
 }
+
+func (s *workScheduler[K, V]) retryWait(now time.Time) (time.Duration, bool) {
+	seen := make(map[lane]struct{})
+	var earliest time.Time
+	for _, item := range s.pending {
+		if _, ok := seen[item.lane]; ok {
+			continue
+		}
+		seen[item.lane] = struct{}{}
+		if _, active := s.active[item.lane]; active || item.retryAfter.IsZero() {
+			continue
+		}
+		if earliest.IsZero() || item.retryAfter.Before(earliest) {
+			earliest = item.retryAfter
+		}
+	}
+	if earliest.IsZero() {
+		return 0, false
+	}
+	if wait := earliest.Sub(now); wait > 0 {
+		return wait, true
+	}
+	return 0, true
+}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 
 	pc "github.com/rectanglehq/parallel-consumer-go/parallelconsumer"
@@ -102,8 +103,19 @@ func (c *Consumer[K, V]) Poll(ctx context.Context, maxRecords int) (pc.PollResul
 		return pc.PollResult[K, V]{}, err
 	}
 	fetches := c.client.PollRecords(ctx, maxRecords)
-	if err := fetches.Err(); err != nil {
-		return pc.PollResult[K, V]{}, fmt.Errorf("franzgo: poll records: %w", err)
+	var pollErr error
+	fetches.EachError(func(topic string, partition int32, err error) {
+		var dataLoss *kgo.ErrDataLoss
+		if errors.As(err, &dataLoss) {
+			log.Printf("franzgo: poll detected data loss for %s[%d]: %v", topic, partition, err)
+			return
+		}
+		if pollErr == nil {
+			pollErr = fmt.Errorf("franzgo: poll records for %s[%d]: %w", topic, partition, err)
+		}
+	})
+	if pollErr != nil {
+		return pc.PollResult[K, V]{}, pollErr
 	}
 	result := pc.PollResult[K, V]{Records: make([]pc.Record[K, V], 0, fetches.NumRecords())}
 	var decodeErr error

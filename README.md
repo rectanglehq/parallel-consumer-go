@@ -85,3 +85,26 @@ implementation for interoperability.
 
 - `parallelconsumer` contains the processor API and Kafka-independent core.
 - `franzgo` provides the franz-go adapter.
+
+## Integration tests
+
+The Kafka integration suite starts a Redpanda container with Testcontainers.
+Run it separately from the unit tests:
+
+```sh
+go test -tags=integration ./integration-test/...
+```
+
+On macOS with Podman, start the machine in rootful mode:
+
+```sh
+podman machine stop
+podman machine set --rootful
+podman machine start
+export DOCKER_HOST="unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
+```
+
+Add `ryuk.container.privileged=true` to `~/.testcontainers.properties` so
+Testcontainers' cleanup container can run. macOS defaults to Podman because
+Testcontainers cannot reliably detect Podman there. Set
+`PARALLEL_CONSUMER_TESTCONTAINER_PROVIDER=docker` to use Docker instead.

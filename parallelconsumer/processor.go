@@ -124,7 +124,38 @@ func (p *processorImpl[K, V]) Run(ctx context.Context, handler Handler[K, V]) er
 func (p *processorImpl[K, V]) controlLoop(ctx context.Context, handler Handler[K, V]) error {
 	ticker := time.NewTicker(p.options.CommitInterval)
 	defer ticker.Stop()
+	var retryTimer *time.Timer
+	var retryTimerC <-chan time.Time
+	defer func() {
+		if retryTimer != nil {
+			retryTimer.Stop()
+		}
+	}()
 	for {
+		if delay, ok := p.scheduler.retryWait(time.Now()); ok {
+			if retryTimer == nil {
+				retryTimer = time.NewTimer(delay)
+			} else {
+				if !retryTimer.Stop() {
+					select {
+					case <-retryTimer.C:
+					default:
+					}
+				}
+				retryTimer.Reset(delay)
+			}
+			retryTimerC = retryTimer.C
+		} else {
+			if retryTimer != nil {
+				if !retryTimer.Stop() {
+					select {
+					case <-retryTimer.C:
+					default:
+					}
+				}
+			}
+			retryTimerC = nil
+		}
 		select {
 		case outcome, ok := <-p.poller.outcomesChan():
 			if !ok {
@@ -146,6 +177,14 @@ func (p *processorImpl[K, V]) controlLoop(ctx context.Context, handler Handler[K
 			p.updateBackpressure(ctx)
 		case <-ticker.C:
 			if err := p.commitOwned(ctx, nil); err != nil {
+				return err
+			}
+		case <-retryTimerC:
+			retryTimerC = nil
+			if err := p.dispatch(ctx, handler); err != nil {
+				return err
+			}
+			if err := p.updateBackpressure(ctx); err != nil {
 				return err
 			}
 		case <-p.notify:
