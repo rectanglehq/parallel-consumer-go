@@ -1,0 +1,36 @@
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/go:1.26.0
+    resource_class: medium
+    steps:
+      - checkout
+      - setup_remote_docker:
+          version: default
+      - run:
+          name: Verify module dependencies
+          command: |
+            go mod download
+            go mod verify
+      - run:
+          name: Install just
+          command: |
+            mkdir -p "$HOME/bin"
+            curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/bin" --tag 1.40.0
+            echo 'export PATH="$HOME/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Run repository CI checks
+          command: just test-ci
+      - run:
+          name: Run integration tests
+          command: go test -tags=integration ./integration-test/...
+
+workflows:
+  test:
+    jobs:
+      - test:
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
