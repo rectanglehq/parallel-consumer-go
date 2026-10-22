@@ -3,7 +3,7 @@ version: 2.1
 jobs:
   test:
     docker:
-      - image: cimg/go:1.26.0
+      - image: cimg/go:1.26.10
     resource_class: medium
     steps:
       - checkout
@@ -21,7 +21,7 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/bin" --tag 1.40.0
             echo 'export PATH="$HOME/bin:$PATH"' >> "$BASH_ENV"
       - run:
-          name: Run repository CI checks
+          name: Run repository CI checks, including govulncheck
           command: just test-ci
       - run:
           name: Run integration tests
