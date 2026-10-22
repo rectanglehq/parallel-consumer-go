@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	pc "github.com/rectanglehq/parallel-consumer-go/parallelconsumer"
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kmsg"
+
+	pc "github.com/rectanglehq/parallel-consumer-go/parallelconsumer"
 )
 
 type rebalanceRecorder struct {
@@ -125,7 +126,7 @@ func TestOffsetsFetchedRestoresMetadataFromGroupResponse(t *testing.T) {
 			}},
 		}},
 	}
-	if err := consumer.onOffsetsFetched(context.Background(), nil, response); err != nil {
+	if err := consumer.onOffsetsFetched(t.Context(), nil, response); err != nil {
 		t.Fatalf("onOffsetsFetched() error = %v", err)
 	}
 	recorder := consumer.handler.(*rebalanceRecorder)
@@ -152,7 +153,7 @@ func TestOffsetsFetchedUsesSafeBaseWhenNoCommitExists(t *testing.T) {
 			Partitions: []kmsg.OffsetFetchResponseTopicPartition{{Partition: 1, Offset: -1}},
 		}},
 	}
-	if err := consumer.onOffsetsFetched(context.Background(), nil, response); err != nil {
+	if err := consumer.onOffsetsFetched(t.Context(), nil, response); err != nil {
 		t.Fatalf("onOffsetsFetched() error = %v", err)
 	}
 	recorder := consumer.handler.(*rebalanceRecorder)

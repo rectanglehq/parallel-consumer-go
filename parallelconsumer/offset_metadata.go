@@ -276,7 +276,7 @@ func EncodeOffsetMetadata(nextOffset, highestSeen int64, incomplete []OffsetRang
 				candidates[i].magic = 'p'
 			}
 		}
-		encoder.Close()
+		_ = encoder.Close()
 	}
 
 	best := candidates[0]
@@ -327,7 +327,6 @@ func encodeRunLengths(base, length int64, incomplete []OffsetRange) []int64 {
 		if start > position {
 			if incompleteRun {
 				runs = append(runs, runLength)
-				incompleteRun = false
 				runLength = 0
 			}
 			runLength += start - position
@@ -346,7 +345,6 @@ func encodeRunLengths(base, length int64, incomplete []OffsetRange) []int64 {
 	if position < length {
 		if incompleteRun {
 			runs = append(runs, runLength)
-			incompleteRun = false
 			runLength = 0
 		}
 		runLength += length - position

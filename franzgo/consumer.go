@@ -8,10 +8,11 @@ import (
 	"log"
 	"sync"
 
-	pc "github.com/rectanglehq/parallel-consumer-go/parallelconsumer"
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
+
+	pc "github.com/rectanglehq/parallel-consumer-go/parallelconsumer"
 )
 
 // Decoder converts Kafka's byte representation to an application value.

@@ -41,7 +41,7 @@ func TestConsumerPollerWakesPollToRunCommands(t *testing.T) {
 	poller := newConsumerPoller[string, string](consumer, 10)
 	stopped := make(chan struct{})
 	go func() {
-		poller.run(context.Background())
+		poller.run(t.Context())
 		close(stopped)
 	}()
 
@@ -51,7 +51,7 @@ func TestConsumerPollerWakesPollToRunCommands(t *testing.T) {
 		t.Fatal("poller did not enter Poll")
 	}
 	partitions := []TopicPartition{{Topic: "orders", Partition: 2}}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
 	if err := poller.pause(ctx, partitions); err != nil {
 		t.Fatalf("pause() error = %v", err)

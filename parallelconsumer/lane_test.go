@@ -30,9 +30,6 @@ func TestLaneForNullAndEmptyKeysAreDistinct(t *testing.T) {
 	if laneFor(nullKey, OrderingKey, identity) == laneFor(emptyKey, OrderingKey, identity) {
 		t.Fatal("null and empty keys shared a lane")
 	}
-	if laneFor(nullKey, OrderingKey, identity) != laneFor(nullKey, OrderingKey, identity) {
-		t.Fatal("null keys in one partition did not share a lane")
-	}
 }
 
 func TestLaneForPartitionAndUnordered(t *testing.T) {

@@ -74,7 +74,7 @@ func TestDecodeOffsetMetadataCompressedForms(t *testing.T) {
 	if err != nil {
 		t.Fatalf("zstd.NewWriter() error = %v", err)
 	}
-	defer encoder.Close()
+	defer func() { _ = encoder.Close() }()
 
 	forms := []struct {
 		name  string

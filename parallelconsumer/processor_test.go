@@ -74,7 +74,7 @@ func TestProcessorHandlesAndCommitsCompletedRecord(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewProcessor() error = %v", err)
 	}
-	runCtx, cancel := context.WithCancel(context.Background())
+	runCtx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	handled := make(chan []Record[string, string], 1)
 	runDone := make(chan error, 1)

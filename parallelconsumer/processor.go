@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"math"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -168,19 +167,22 @@ func (p *processorImpl[K, V]) controlLoop(ctx context.Context, handler Handler[K
 			if err := p.dispatch(ctx, handler); err != nil {
 				return err
 			}
-			p.updateBackpressure(ctx)
+			if err := p.updateBackpressure(ctx); err != nil {
+				return err
+			}
 		case completion := <-p.completions:
 			p.finish(completion)
 			if err := p.dispatch(ctx, handler); err != nil {
 				return err
 			}
-			p.updateBackpressure(ctx)
+			if err := p.updateBackpressure(ctx); err != nil {
+				return err
+			}
 		case <-ticker.C:
 			if err := p.commitOwned(ctx, nil); err != nil {
 				return err
 			}
 		case <-retryTimerC:
-			retryTimerC = nil
 			if err := p.dispatch(ctx, handler); err != nil {
 				return err
 			}
@@ -320,7 +322,7 @@ func (p *processorImpl[K, V]) commitOwned(ctx context.Context, only map[TopicPar
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for tp, snapshot := range snapshots {
-		if current := p.partitions[tp]; current == snapshot.progress && current.epoch == snapshot.epoch {
+		if current := p.partitions[tp]; current != nil && current == snapshot.progress && current.epoch == snapshot.epoch {
 			current.commitSucceeded(snapshot.offset.Offset)
 		}
 	}
@@ -496,10 +498,3 @@ func (p *processorImpl[K, V]) OnPartitionsLost(_ context.Context, partitions []T
 
 var _ Processor[string, string] = (*processorImpl[string, string])(nil)
 var _ RebalanceHandler = (*processorImpl[string, string])(nil)
-
-func checkedBufferTarget(base, factor int) (int, error) {
-	if base < 1 || factor < 1 || base > math.MaxInt/factor {
-		return 0, errors.New("parallelconsumer: invalid buffer target")
-	}
-	return base * factor, nil
-}
